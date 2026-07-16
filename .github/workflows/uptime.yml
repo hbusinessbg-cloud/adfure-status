@@ -1,0 +1,20 @@
+# External dead-man switch for app.adfure.com — runs OUTSIDE the Hetzner box, so it still fires when the
+# box itself is down (the in-app selftest cannot). A failed run emails the repo owner automatically.
+# Public repo = unlimited free Actions minutes. Manual test: Actions tab -> uptime -> Run workflow.
+name: uptime
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: app.adfure.com /api/health
+        run: |
+          for i in 1 2 3; do
+            curl -sf --max-time 30 https://app.adfure.com/api/health && exit 0
+            sleep 20
+          done
+          echo "health check failed 3x over ~1min — app.adfure.com is DOWN"
+          exit 1
